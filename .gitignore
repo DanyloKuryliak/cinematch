@@ -5,3 +5,7 @@ __pycache__/
 .venv/
 .databricks/
 data/
+
+# Recommender exports downloaded from the Databricks volume (data-derived, never commit)
+recommender/export/
+*.parquet

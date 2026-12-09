@@ -45,6 +45,70 @@ The schema includes `bronze_movies`, `bronze_ratings`, `bronze_tags`, `bronze_li
 
 Source records are processed as a batch, and the pipeline downloads the full archive on each run. Outputs are overwritten sequentially; failed or concurrent runs can expose incomplete or mixed versions. The saved job permits one run at a time, but manually started notebooks require coordination. Quality counts combine rejected and duplicate records rather than reporting each reason. Team access is scoped to the project schema and includes modifying tables and volume files. Dataset exports remain subject to GroupLens research and redistribution conditions, including restrictions on commercial use.
 
+## Recommendation Engine
+
+This part of the project builds and compares recommendation models on the Gold tables and prepares the model files for the Streamlit app. The code is in `recommender/`.
+
+### Approach
+
+The ratings are split by time. The oldest 90% of ratings, everything before 5 November 2020, are the training set, and the newest 10% are the test set. This way the model never sees the future. A movie counts as relevant if the user rated it 4 or higher in the test period. The evaluation uses 7,660 users who have at least 5 training ratings, at least 5 liked training movies and at least one liked test movie. 64% of the test users had no training history at all, so they are not in the evaluation.
+
+Four models are compared: popularity (the most rated movies in training), content-based (genre similarity to the movies the user liked), explicit ALS and implicit ALS from Spark ML. Both ALS models use fixed settings (rank 64, regParam 0.05, 10 iterations, alpha 10 for implicit), and nothing was tuned. Every model recommends 10 movies and never recommends a movie the user already rated. Popularity and the long tail are computed from training ratings only.
+
+### Main result
+
+| Model | Recall@10 | NDCG@10 | ILD | Long-tail share |
+| --- | ---: | ---: | ---: | ---: |
+| Popularity | 0.025 | 0.084 | 0.790 | 0% |
+| Content (genres) | 0.005 | 0.017 | 0.187 | 58% |
+| Explicit ALS | 0.010 | 0.022 | 0.761 | 96% |
+| Implicit ALS | 0.036 | 0.102 | 0.732 | 16% |
+| Implicit ALS + MMR (λ = 0.5) | 0.036 | 0.099 | 0.866 | 15% |
+
+ILD is the average genre difference between the movies in one list (1 minus Jaccard similarity). Long-tail share is the part of the recommended movies outside the head, which holds 80% of training ratings.
+
+Implicit ALS is the best model. It beats popularity by 44% on Recall@10 and 21% on NDCG@10. Explicit ALS was the first attempt. It predicted ratings well (test RMSE 0.828), but 96% of its recommendations were obscure long-tail movies with high predicted stars, so it lost even to popularity. Implicit ALS treats every rating as a sign that the user watched the movie, and that is much closer to what the test measures.
+
+### MMR re-ranking
+
+On top of ALS, the lists are re-ranked with MMR (Maximal Marginal Relevance). ALS gives 100 candidates per user, and MMR builds the top 10 one movie at a time. At each step it picks the movie with the best mix of ALS score and genre difference from the movies already chosen. λ = 1 is plain ALS, and a smaller λ gives more variety. The tested values are λ = 1.0, 0.9, 0.8, 0.7, 0.5 and 0.3.
+
+The demo uses λ = 0.5. It raises ILD by 18% (from 0.732 to 0.866) and costs only 2.7% of NDCG@10. λ = 0.3 gives even more variety but loses 8.1% of NDCG@10, so 0.5 is the safer choice. MMR does not increase the long-tail share much: it stays at 15 to 16% for every λ, because MMR changes the genre mix, not the popularity. The plots are [ILD vs NDCG@10](recommender/figures/ild_vs_ndcg.png) and [long-tail share vs NDCG@10](recommender/figures/long_tail_vs_ndcg.png).
+
+### Measured vs demo
+
+The evaluated model learns each user's vector from their whole training history. A new app user only picks a few movies, so the app uses fold-in: it solves the same ALS equation for one new user from the picked movies, with the movie vectors fixed. A check confirmed that fold-in from a full history gives back the same vector as Spark. Then the demo was simulated for the same 7,660 users:
+
+| Scenario | Recall@10 | NDCG@10 | ILD | Long-tail share |
+| --- | ---: | ---: | ---: | ---: |
+| A. ALS, full history (measured) | 0.036 | 0.102 | 0.732 | 16% |
+| B. Fold-in, 5 most recent liked movies | 0.039 | 0.100 | 0.722 | 13% |
+| C. Fold-in, 5 most popular liked movies | 0.027 | 0.085 | 0.791 | 0% |
+| D. B + MMR (λ = 0.5) | 0.037 | 0.095 | 0.870 | 16% |
+| F. Popularity | 0.025 | 0.084 | 0.790 | 0% |
+
+With 5 recent picks the demo is about as good as the full model. This is optimistic, because the most recent liked movies are close in time to the test period, while a real user picks whatever comes to mind. When the 5 picks are well-known films (C), the result is almost the same as popularity, so the demo is only as personal as the picks. With three hand-made personas, the horror and arthouse lists looked right, but the animation fan also got The Lord of the Rings and The Dark Knight, and every recommended movie was a head movie.
+
+### Limitations
+
+Ratings are not views. The data only shows movies people chose to rate, and implicit ALS treats even a 1-star rating as a weak positive signal. The demo simulation is artificial, because the picks come from each user's own history and not from real people using the app. No parameters were tuned. The model only knows movies rated before 5 November 2020, and it only recommends movies with at least 20 training ratings (20,090 movies), so new and very niche films never appear. The "because" explanation is just the picked movie closest in the ALS vector space, so it can look odd, for example The Dark Knight because you liked Up.
+
+### How to run
+
+The notebooks in `recommender/` run on Databricks serverless with environment version 6 (version 2 blocks `pyspark.ml`). They are imported with `python recommender/tools/deploy.py <notebook>` and run with `python recommender/tools/run.py <notebook>`, which sets the environment version. The order is 00_env_check, 01_split, 02_baselines, 03_als (once with `implicit_prefs=false` for explicit ALS and once with the default for implicit ALS), 04_mmr, 05_evaluate, 06_foldin_sim and 07_export. Running 01 again empties `rec_recs`, so all later notebooks must run again after it.
+
+07 writes the app files (`movies.parquet`, `item_factors.parquet`, `popular_top.parquet`, `als_params.json`, `metrics.csv`) to `/Volumes/workspace/cinematch/data/recommender/`. Download them into `recommender/export/`, which is not committed:
+
+```bash
+databricks fs cp -r dbfs:/Volumes/workspace/cinematch/data/recommender recommender/export -p ucu
+```
+
+The app uses `recommender/recommender.py` (pandas and NumPy only). See [recommender/README.md](recommender/README.md) for how to use it.
+
+### AI disclosure
+
+Claude Code assisted with the recommender code and documentation. The code and results were reviewed and checked manually.
+
 ## AI disclosure
 
 OpenAI Codex assisted with drafting the data pipeline and documentation. The team is responsible for reviewing, validating and understanding the submitted work.
