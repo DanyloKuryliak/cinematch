@@ -109,6 +109,24 @@ The app uses `recommender/recommender.py` (pandas and NumPy only). See [recommen
 
 Claude Code assisted with the recommender code and documentation. The code and results were reviewed and checked manually.
 
+## CineMatch web app
+
+The data product is a web app in `app/`: a FastAPI backend (`app/server.py`) that wraps `recommender/recommender.py` unchanged, and a React + Vite frontend (`app/web/`). We replaced the planned Streamlit interface with a custom frontend for a cinema-themed design; the models, metrics and data are exactly those of the Recommendation Engine.
+
+A visitor picks 1–5 favourite films (3–5 recommended) and gets a top 10 from one of three models: popularity, genre-based content filtering, or implicit ALS with MMR (λ adjustable). Filters cover genres, release years and long-tail "hidden gems". Every recommendation explains itself ("because you liked X", shared genres), and a comparison view shows the three models side by side with their offline metrics. Example taste profiles (horror, animation, arthouse, blockbusters) make the demo quick.
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r app/requirements.txt
+databricks fs cp -r dbfs:/Volumes/workspace/cinematch/data/recommender recommender/export -p ucu
+databricks fs cp dbfs:/Volumes/workspace/cinematch/data/raw/ml-32m/links.csv recommender/export/links.csv -p ucu
+(cd app/web && npm install && npm run build)
+.venv/bin/uvicorn app.server:app --port 8000      # open http://127.0.0.1:8000
+```
+
+`links.csv` is optional (IMDb/TMDB links and posters). Real posters appear if `TMDB_API_KEY` (or a v4 `TMDB_TOKEN`) is set; otherwise every film gets a generated poster. Tests: `.venv/bin/python -m pytest app/tests recommender/tests -q`. See [app/README.md](app/README.md) for development mode, the API and the demo script.
+
 ## AI disclosure
 
 OpenAI Codex assisted with drafting the data pipeline and documentation. The team is responsible for reviewing, validating and understanding the submitted work.
+
+Claude Code assisted with the web app (backend, frontend, tests and documentation); it was reviewed and tested by the Data Product workstream.
