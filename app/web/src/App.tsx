@@ -1,10 +1,9 @@
 import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  api, type CompareResult, type Filters, type Meta, type Metrics, type ModelId, type Movie,
+  api, type CompareResult, type Filters, type Meta, type ModelId, type Movie,
   type Persona, type RecItem, type RecResult,
 } from './api'
-import Backstage from './components/Backstage'
 import BoxOffice from './components/BoxOffice'
 import Compare from './components/Compare'
 import Hero from './components/Hero'
@@ -32,7 +31,6 @@ function Act({ id, no, title, sub, children }: { id: string; no: string; title: 
 
 export default function App() {
   const [meta, setMeta] = useState<Meta | null>(null)
-  const [metrics, setMetrics] = useState<Metrics | null>(null)
   const [bootError, setBootError] = useState(false)
   const [picked, setPicked] = useState<Movie[]>([])
   const [model, setModel] = useState<ModelId>('als')
@@ -52,7 +50,6 @@ export default function App() {
 
   useEffect(() => {
     api.meta().then((m) => { setMeta(m); if (m.mmr_lambda != null) setLambda(m.mmr_lambda) }).catch(() => setBootError(true))
-    api.metrics().then(setMetrics).catch(() => {})
     localStorage.removeItem('cinematch.picked.v1')   // forget picks saved by older versions
     const onScroll = () => setScrolled(window.scrollY > 40)
     window.addEventListener('scroll', onScroll, { passive: true })
@@ -109,9 +106,9 @@ export default function App() {
           <span className="nav-bulb" /> CineMatch
         </button>
         <div className="nav-links">
+          <button onClick={() => scrollTo('how')}>Як це працює</button>
           <button onClick={() => scrollTo('kasa')}>Улюблені фільми</button>
           <button onClick={() => scrollTo('seans')}>Рекомендації</button>
-          <button onClick={() => scrollTo('backstage')}>Як це працює</button>
         </div>
         <span className="nav-seats" aria-label={`Обрано ${picked.length} з ${MAX_SEATS}`}>
           {Array.from({ length: MAX_SEATS }, (_, i) => <i key={i} className={i < picked.length ? 'on' : ''} />)}
@@ -161,14 +158,10 @@ export default function App() {
                     <span className="act-no">Порівняння</span>
                     <h3>Що порадив би кожен алгоритм</h3>
                   </header>
-                  <Compare meta={meta} data={compare} metrics={metrics?.models ?? []} posters={posters} onOpen={(item, m) => setOpen({ item, model: m })} />
+                  <Compare meta={meta} data={compare} posters={posters} onOpen={(item, m) => setOpen({ item, model: m })} />
                 </>
               )}
             </div>
-          </Act>
-
-          <Act id="backstage" no="Про проєкт" title="Як це працює" sub="Як 32 мільйони оцінок перетворюються на ваші рекомендації — і наскільки точно це працює.">
-            <Backstage metrics={metrics} />
           </Act>
         </main>
       )}

@@ -8,7 +8,7 @@ const STEPS = [
 
 export default function HowItWorks() {
   return (
-    <section className="how" aria-label="Як це працює">
+    <section id="how" className="how" aria-label="Як це працює">
       <span className="kicker">Як це працює</span>
       <ol className="how-steps">
         {STEPS.map((s, i) => (

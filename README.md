@@ -111,9 +111,9 @@ Claude Code assisted with the recommender code and documentation. The code and r
 
 ## CineMatch web app
 
-The data product is a web app in `app/`: a FastAPI backend (`app/server.py`) that wraps `recommender/recommender.py` unchanged, and a React + Vite frontend (`app/web/`). We replaced the planned Streamlit interface with a custom frontend for a cinema-themed design; the models, metrics and data are exactly those of the Recommendation Engine.
+The data product is a web app in `app/`: a FastAPI backend (`app/server.py`) that wraps `recommender/recommender.py` unchanged, and a React + Vite frontend (`app/web/`). We replaced the planned Streamlit interface with a custom frontend for a cinema-themed design; the models and data are exactly those of the Recommendation Engine.
 
-A visitor picks 1–5 favourite films (3–5 recommended) and gets a top 10 from one of three models: popularity, genre-based content filtering, or implicit ALS with MMR (λ adjustable). Filters cover genres, release years and long-tail "hidden gems". Every recommendation explains itself ("because you liked X", shared genres), and a comparison view shows the three models side by side with their offline metrics. Example taste profiles (horror, animation, arthouse, blockbusters) make the demo quick.
+A visitor picks 1–5 favourite films (3–5 recommended) and gets a top 10 from one of three models: popularity, genre-based content filtering, or implicit ALS with MMR (a slider trades accuracy for genre variety). Filters cover genres, release years and long-tail "hidden gems". Every recommendation explains itself ("because you liked X", shared genres), and a comparison view shows the three models side by side. Example taste profiles (horror, animation, arthouse, blockbusters) make the demo quick.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r app/requirements.txt

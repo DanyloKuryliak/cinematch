@@ -50,27 +50,10 @@ export interface Meta {
   year_max: number
   mmr_lambda: number | null
   train_cutoff: string | null
-  model_settings: Record<string, number | boolean | null>
   counts: { movies: number; movies_in_model: number; ratings: number; users: number; tags: number }
-  models: { id: ModelId; label: string; about: string; metric_key: string }[]
+  models: { id: ModelId; label: string; about: string }[]
   personas: Persona[]
   posters_enabled: boolean
-}
-
-export interface MetricRow {
-  id: string
-  label: string
-  recall_at_10: number
-  ndcg_at_10: number
-  ild: number
-  long_tail_share: number
-  coverage: number
-  n_users: number
-}
-
-export interface Metrics {
-  models: MetricRow[]
-  mmr_curve: { lambda: number; ndcg_at_10: number; ild: number }[]
 }
 
 export interface Filters {
@@ -91,7 +74,6 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   meta: () => call<Meta>('/api/meta'),
-  metrics: () => call<Metrics>('/api/metrics'),
   search: (q: string, signal?: AbortSignal) =>
     call<Movie[]>(`/api/search?q=${encodeURIComponent(q)}&n=12`, { signal }),
   movies: (ids: number[]) => call<Movie[]>(`/api/movies?ids=${ids.join(',')}`),

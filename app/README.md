@@ -17,7 +17,7 @@ python3 -m venv .venv && .venv/bin/pip install -r app/requirements.txt
 
 Open <http://127.0.0.1:8000>. The server reads the model files from `recommender/export/`
 (override with `CINEMATCH_EXPORT=/path`). It needs `movies.parquet`, `item_factors.parquet`,
-`popular_top.parquet` and `als_params.json`; `metrics.csv` and `links.csv` are optional. The
+`popular_top.parquet` and `als_params.json`; `links.csv` is optional (IMDb/TMDB links and posters). The
 files come from the Databricks volume (see the root README) and are never committed.
 
 **Development** (hot reload): run uvicorn with `--reload` and, in `app/web`, `npm run dev`. Vite
@@ -45,7 +45,6 @@ poster in the colours of its main genre.
 | `GET /api/movies?ids=1,2` | movies by id |
 | `POST /api/recommend` | `{picked, model: als\|genres\|popular, mmr_lambda, filters}` → top 10 with `because`, `shared_genres`, `score` |
 | `POST /api/compare` | the three models for the same picks, plus their overlap |
-| `GET /api/metrics` | offline metrics from `metrics.csv` and the MMR λ curve |
 | `POST /api/posters` | TMDB poster URLs (null without a key) |
 
 Filters (genres, `year_from`, `year_to`, `hidden_gems`) are passed to the recommender as
@@ -57,21 +56,22 @@ Filters (genres, `year_from`, `year_to`, `hidden_gems`) are passed to the recomm
    beat a list of popular films?
 2. **Favourites.** Search for `amelie` to show that the search understands "Amelie (Fabuleux
    destin…)" and "Matrix, The". Then click the **«Поціновувач артхаусу»** example: five films are added to the favourites.
-3. **Recommend.** Keep **«Схожі глядачі»** (implicit ALS + MMR λ 0.5) and press **«Показати рекомендації»**.
+3. **Recommend.** Keep **«Схожі глядачі»** (implicit ALS + MMR) and press **«Показати рекомендації»**.
    Open a card: the details explain "because you liked X" and shows the shared genres.
-4. **Diversity dial.** Move λ to 1.0 (pure ALS) and back to see how MMR mixes genres.
+4. **Diversity slider.** Move it to «Точніше» and back to see how MMR mixes genres. The site
+   shows no λ value; the slider maps to the MMR λ (0.5 by default).
 5. **Filters.** Turn on **«Тільки приховані перлини»** to show long-tail films.
-6. **Compare.** Press **«Порівняти три алгоритми»**: popularity, genres and ALS side by side, with
-   Recall@10 and NDCG@10 from the evaluation.
+6. **Compare.** Press **«Порівняти три алгоритми»**: popularity, genres and ALS side by side,
+   with the films that appear in several lists highlighted.
 7. **New films.** Search for *The Batman* (2022) and add it: it came out after the training
    cutoff, so the app says the model does not know it and uses the other favourites.
-8. **How it works.** The pipeline, the verdict (ALS +44% Recall@10 and +21% NDCG@10 over
-   popularity), the MMR trade-off chart, facts from the EDA and the limitations.
 
 ## Notes and limitations
 
 - The app shows what the model knows: films rated before 5 November 2020, recommending only
   those with at least 20 training ratings.
-- `score` is an implicit-ALS preference, not stars. The card bar shows it relative to the top film.
+- The match bar on each card is the implicit-ALS score relative to the top film, not stars.
+- The site shows no offline metrics or model parameters; those are in the root README and the
+  recommender notebooks.
 - The data are subject to the GroupLens terms (research and education, no redistribution), so
   the app is meant to run locally and the export files stay out of Git.

@@ -73,7 +73,7 @@ export default function Screen({ meta, result, posters, pickedTitles, onOpen, on
                     <span className="film-meta">{item.year ?? '—'} · {item.genres.slice(0, 3).map(genreUk).join(' · ')}</span>
                     <span className="film-why"><b>{why.lead}</b>{why.text}</span>
                     {result.model !== 'popular' && (
-                      <span className="match" title={`Оцінка моделі: ${item.score.toFixed(3)} (не зірки)`}>
+                      <span className="match" title="Наскільки фільм пасує до вашого смаку">
                         <span className="match-bar"><motion.span initial={{ width: 0 }} animate={{ width: `${Math.max(6, item.relative_score * 100)}%` }} transition={{ delay: 0.6 + i * 0.07, duration: 0.8 }} /></span>
                         <span className="match-label">збіг</span>
                       </span>

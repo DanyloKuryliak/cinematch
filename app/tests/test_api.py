@@ -122,12 +122,9 @@ def test_validation(client):
     assert client.get('/api/movies', params={'ids': '1,x'}).status_code == 422
 
 
-def test_compare_and_metrics(client):
+def test_compare(client):
     c = client.post('/api/compare', json={'picked': [1, 4]}).json()
     assert set(c) == {'als', 'genres', 'popular', 'overlap'}
-    m = client.get('/api/metrics').json()
-    assert [r['id'] for r in m['models']] == ['popularity', 'content_genres', 'als', 'als_mmr_l0.5']
-    assert [p['lambda'] for p in m['mmr_curve']] == [1.0, 0.5]
 
 
 def test_posters_without_key(client, monkeypatch):

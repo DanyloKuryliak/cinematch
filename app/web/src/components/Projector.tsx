@@ -75,14 +75,13 @@ export default function Projector({ meta, model, setModel, lambda, setLambda, fi
             <div className="dial-inner">
               <div className="dial-labels">
                 <span>Точніше</span>
-                <span className="dial-value" title="Параметр MMR λ">λ {lambda.toFixed(1)}</span>
                 <span>Різноманітніше</span>
               </div>
               <input
                 type="range" min={0} max={1} step={0.1}
                 value={1 - lambda}
                 onChange={(e) => setLambda(Math.round((1 - Number(e.target.value)) * 10) / 10)}
-                aria-label="Баланс точності та різноманіття (MMR λ)"
+                aria-label="Баланс точності та різноманіття"
                 style={{ ['--fill' as string]: `${(1 - lambda) * 100}%` }}
               />
               <p className="dial-hint">
