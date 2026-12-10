@@ -52,7 +52,6 @@ export default function TicketModal({ item, model, poster, canAdd, isPicked, onA
           </div>
           <dl className="ticket-facts">
             <div><dt>Оцінок глядачів</dt><dd>{fmt(item.popularity)}</dd></div>
-            {model !== 'popular' && <div><dt>Оцінка моделі</dt><dd>{item.score.toFixed(3)}</dd></div>}
             <div><dt>Місце у списку</dt><dd>{item.rank}</dd></div>
           </dl>
           <div className="ticket-actions">

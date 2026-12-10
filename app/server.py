@@ -64,12 +64,12 @@ PERSONAS = [
 ]
 
 MODEL_INFO = {
-    'popular': {'label': 'Популярне', 'metric_key': 'popularity',
+    'popular': {'label': 'Популярне',
                 'about': 'Найпопулярніші фільми — однакові для всіх. Базовий варіант для порівняння.'},
-    'genres': {'label': 'Схожі жанри', 'metric_key': 'content_genres',
+    'genres': {'label': 'Схожі жанри',
                'about': 'Фільми з таким самим набором жанрів, як у ваших улюблених.'},
-    'als': {'label': 'Схожі глядачі', 'metric_key': 'als_mmr_l0.5',
-            'about': 'Що ще люблять люди зі схожим на ваш смаком (машинне навчання, ALS). '
+    'als': {'label': 'Схожі глядачі',
+            'about': 'Що ще люблять люди зі схожим на ваш смаком (машинне навчання). '
                      'Найточніший спосіб.'},
 }
 
@@ -249,8 +249,6 @@ def meta():
         'genres': [{'id': g, 'label': GENRES_UK.get(g, g)} for g in art.genre_names],
         'year_min': int(years.min()), 'year_max': int(years.max()),
         'mmr_lambda': art.info.get('mmr_lambda'), 'train_cutoff': art.info.get('train_cutoff_utc'),
-        'model_settings': {k: art.info.get(k) for k in ('rank', 'alpha', 'regParam', 'maxIter',
-                                                         'min_item_ratings', 'implicitPrefs')},
         'counts': {'movies': len(art.movies), 'movies_in_model': len(art.item_ids),
                    'ratings': 32_000_204, 'users': 200_948, 'tags': 2_000_072},
         'models': [{'id': k, **v} for k, v in MODEL_INFO.items()],
@@ -295,29 +293,6 @@ def compare(req: CompareRequest):
     return {**results, 'overlap': {
         'als_genres': len(ids['als'] & ids['genres']), 'als_popular': len(ids['als'] & ids['popular']),
         'genres_popular': len(ids['genres'] & ids['popular'])}}
-
-
-METRIC_LABELS = {
-    'popularity': 'Popularity', 'content_genres': 'Content (жанри)', 'als_explicit': 'Explicit ALS',
-    'als': 'Implicit ALS', 'als_mmr_l0.5': 'Implicit ALS + MMR (λ=0.5)',
-}
-
-
-@app.get('/api/metrics')
-def metrics():
-    table = S.art.metrics
-    if table is None:
-        return {'models': [], 'mmr_curve': []}
-    rows = table.set_index('model')
-    cols = ['recall_at_10', 'ndcg_at_10', 'ild', 'long_tail_share', 'coverage', 'n_users']
-    models = [{'id': k, 'label': v, **{c: float(rows.at[k, c]) for c in cols}}
-              for k, v in METRIC_LABELS.items() if k in rows.index]
-    curve = []
-    for k in rows.index:
-        if str(k).startswith('als_mmr_l'):
-            curve.append({'lambda': float(str(k).removeprefix('als_mmr_l')),
-                          'ndcg_at_10': float(rows.at[k, 'ndcg_at_10']), 'ild': float(rows.at[k, 'ild'])})
-    return {'models': models, 'mmr_curve': sorted(curve, key=lambda r: -r['lambda'])}
 
 
 # ---------- posters (optional: needs a TMDB key in TMDB_API_KEY or a v4 token in TMDB_TOKEN) ----------
